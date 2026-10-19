@@ -2,6 +2,8 @@
 
 #include <glm/gtc/matrix_inverse.hpp>
 #include <spdlog/spdlog.h>
+#include <cmath>
+#include <algorithm>
 
 #include "Labs/2-GeometryProcessing/DCEL.hpp"
 #include "Labs/2-GeometryProcessing/tasks.h"
@@ -30,11 +32,31 @@ namespace VCX::Labs::GeometryProcessing {
             curr_mesh.Indices.reserve(prev_mesh.Indices.size() * 4);
             // Then we iteratively update currently existing vertices.
             for (std::size_t i = 0; i < prev_mesh.Positions.size(); ++i) {
-                // Update the currently existing vetex v from prev_mesh.Positions.
+                // Update the currently existing vertex v from prev_mesh.Positions.
                 // Then add the updated vertex into curr_mesh.Positions.
                 auto v           = G.Vertex(i);
                 auto neighbors   = v->Neighbors();
                 // your code here:
+                if(v->OnBoundary()){
+                    auto boundary = v->BoundaryNeighbors();
+                    auto p = prev_mesh.Positions[i];
+                    auto l = prev_mesh.Positions[boundary.first];
+                    auto r = prev_mesh.Positions[boundary.second];
+                    auto newPosition = 0.75f * p + 0.125f * (l + r);
+                    curr_mesh.Positions.push_back(newPosition);
+                }
+                else{
+                    int n = neighbors.size();
+                    float beta;
+                    if(n==3)beta = 3.0f/16.0f;
+                    else beta = 3.0f/(8.0f*n);
+                    auto p = prev_mesh.Positions[i];
+                    auto newPosition = (1-n*beta) * p;
+                    for(int j = 0;j < n;j++){
+                        newPosition += beta*prev_mesh.Positions[neighbors[j]];
+                    }
+                    curr_mesh.Positions.push_back(newPosition);
+                }
             }
             // We create an array to store indices of the newly generated vertices.
             // Note: newIndices[i][j] is the index of vertex generated on the "opposite edge" of j-th
@@ -49,6 +71,11 @@ namespace VCX::Labs::GeometryProcessing {
                 if (! eTwin) {
                     // When there is no twin halfedge (so, e is a boundary edge):
                     // your code here: generate the new vertex and add it into curr_mesh.Positions.
+                    auto a = prev_mesh.Positions[e->To()];
+                    auto b = prev_mesh.Positions[e->From()];
+                    auto newPosition = 0.5f*(a+b);
+                    curr_mesh.Positions.push_back(newPosition);
+
                 } else {
                     // When the twin halfedge exists, we should also record:
                     //     newIndices[face index][vertex index] = index of the newly generated vertex
@@ -56,6 +83,12 @@ namespace VCX::Labs::GeometryProcessing {
                     //     we have to record twice.
                     newIndices[G.IndexOf(eTwin->Face())][e->TwinEdge()->EdgeLabel()] = curr_mesh.Positions.size();
                     // your code here: generate the new vertex and add it into curr_mesh.Positions.
+                    auto a = prev_mesh.Positions[e->To()];
+                    auto b = prev_mesh.Positions[e->From()];
+                    auto c = prev_mesh.Positions[e->OppositeVertex()];
+                    auto d = prev_mesh.Positions[eTwin->OppositeVertex()];
+                    auto newPosition = (3.0f*(a+b)+(c+d))/8.0f;
+                    curr_mesh.Positions.push_back(newPosition);
                 }
             }
 
@@ -75,6 +108,10 @@ namespace VCX::Labs::GeometryProcessing {
                 // toInsert[i][j] stores the j-th vertex index of the i-th sub-face.
                 std::uint32_t toInsert[4][3] = {
                     // your code here:
+                    { v0, m2, m1 },
+                    { v1, m0, m2 },
+                    { v2, m1, m0 },
+                    { m0, m1, m2 }
                 };
                 // Do insertion.
                 curr_mesh.Indices.insert(
@@ -110,10 +147,52 @@ namespace VCX::Labs::GeometryProcessing {
 
         // Set boundary UVs for boundary vertices.
         // your code here: directly edit output.TexCoords
-
+		int start = input.Positions.size();
+		for(int i = 0;i < input.Positions.size();i++){
+			if(G.Vertex(i)->OnBoundary()){
+				start = i;
+				break;
+			}
+		}
+		if (start == input.Positions.size()) {
+			spdlog::warn("VCX::Labs::GeometryProcessing::Parameterization: no boundary found.");
+			return;
+		}
+		std::vector<int> boundaryOrder;
+		
+		int previous = start;
+		int current = start;
+		
+		do{
+			boundaryOrder.push_back(current);
+			auto b = G.Vertex(current)->BoundaryNeighbors();
+			int next = (b.first!=previous)?b.first:b.second;
+			previous =  current;
+			current = next;
+		}while(current!=start);
+		
+		const float pi = 3.14159f;
+		int m = boundaryOrder.size();
+		for(int k = 0;k < m;k++){
+			float theta = 2*pi*static_cast<float>(k)/static_cast<float>(m);
+			int i = boundaryOrder[k];
+			output.TexCoords[i] = glm::vec2(0.5f+0.5f*std::cos(theta),0.5f+0.5f*std::sin(theta));
+			
+		}
         // Solve equation via Gauss-Seidel Iterative Method.
         for (int k = 0; k < numIterations; ++k) {
             // your code here:
+			for(int i = 0;i < input.Positions.size();i++){
+				auto v = G.Vertex(i);
+				if(v->OnBoundary())continue;
+				auto neighbors = v->Neighbors();
+				if(neighbors.empty())continue;
+				glm::vec2 sum(0.0f);
+				for(auto j : neighbors){
+					sum+=output.TexCoords[j];
+				}
+				output.TexCoords[i] = sum/static_cast<float>(neighbors.size());
+			}
         }
     }
 
@@ -139,6 +218,15 @@ namespace VCX::Labs::GeometryProcessing {
             [&G, &output] (DCEL::Triangle const * f) -> glm::mat4 {
                 glm::mat4 Kp;
                 // your code here:
+				auto a = output.Positions[f->VertexIndex(0)];
+				auto b = output.Positions[f->VertexIndex(1)];
+				auto c = output.Positions[f->VertexIndex(2)];
+				
+				auto n = glm::normalize(glm::cross(b - a, c - a));
+				float d = -glm::dot(n, a);
+				
+				glm::vec4 plane(n, d);
+				Kp = glm::outerProduct(plane, plane);
                 return Kp;
             }
         };
@@ -159,7 +247,34 @@ namespace VCX::Labs::GeometryProcessing {
                 glm::mat4 const & Q
             ) -> ContractionPair {
                 // your code here:
-                return {};
+				glm::mat4 M = Q;
+				
+				M[0][3] = 0.0f;
+				M[1][3] = 0.0f;
+				M[2][3] = 0.0f;
+				M[3][3] = 1.0f;
+				glm::vec4 target;
+				float cost;
+				if(std::abs(glm::determinant(M)) >= 0.001f){
+
+					target = glm::inverse(M) * glm::vec4(0, 0, 0, 1);
+					cost = glm::dot(target,Q*target);
+				}
+				else{
+					glm::vec4 a(p1, 1.0f);
+					glm::vec4 b(p2, 1.0f);
+					glm::vec4 m((p1 + p2) * 0.5f, 1.0f);
+					float costa = glm::dot(a,Q*a);
+					float costb = glm::dot(b,Q*b);
+					float costm = glm::dot(m,Q*m);
+					cost = std::min({costa,costb,costm});
+
+					if(costa==cost)target = a;
+					else if(costb==cost)target = b;
+					else target = m;
+				}
+				
+                return {edge,target,cost};
             }
         };
 
@@ -197,9 +312,10 @@ namespace VCX::Labs::GeometryProcessing {
 
         // Loop until the number of vertices is less than $simplification_ratio * initial_size$.
         while (G.NumOfVertices() > simplification_ratio * Qv.size()) {
+			std::vector<bool> changed(Qv.size(), false);
             // Find the contractable pair with minimal cost.
             std::size_t min_idx = ~0;
-            for (std::size_t i = 1; i < pairs.size(); ++i) {
+            for (std::size_t i = 0; i < pairs.size(); ++i) {
                 if (! pairs[i].edge) continue;
                 if (!~min_idx || pairs[i].cost < pairs[min_idx].cost) {
                     if (G.IsContractable(pairs[i].edge)) min_idx = i;
@@ -235,10 +351,13 @@ namespace VCX::Labs::GeometryProcessing {
             // So, we update the Q matrix.
             Qv[result.removed_faces[0].first] -= Kf[G.IndexOf(result.removed_faces[0].second)];
             Qv[result.removed_faces[1].first] -= Kf[G.IndexOf(result.removed_faces[1].second)];
+            changed[result.removed_faces[0].first] = true;
+            changed[result.removed_faces[1].first] = true;
 
             // For the vertex v1, Q matrix should be recomputed.
             // And as the position of v1 changed, all the vertices which are on the ring of v1 should update their Q matrix as well.
             Qv[v1] = glm::mat4(0);
+            changed[v1] = true;
             for (auto e : ring) {
                 // your code here:
                 //     1. Compute the new Kp matrix for $e->Face()$.
@@ -246,12 +365,39 @@ namespace VCX::Labs::GeometryProcessing {
                 //        update Q matrix of each vertex on the ring (update $Qv$).
                 //     3. Update Q matrix of vertex v1 as well (update $Qv$).
                 //     4. Update $Kf$.
+				auto f = e->Face();
+				auto faceIndex = G.IndexOf(f);
+				
+				auto oldK = Kf[faceIndex];
+				auto newK = UpdateQ(f);  
+				auto delta = newK - oldK;
+
+				Qv[e->From()] += delta;
+				Qv[e->To()] += delta;
+                changed[e->From()] = true;
+                changed[e->To()] = true;
+
+				Qv[v1] += newK;
+
+				Kf[faceIndex] = newK;
             }
 
             // Finally, as the Q matrix changed, we should update the relative $ContractionPair$ in $pairs$.
             // Any pair with the Q matrix of its endpoints changed, should be remade by $MakePair$.
             // your code here:
-
+			for(auto &pair : pairs){
+				if(!pair.edge)continue;
+				auto e = pair.edge;
+                auto a = e->From();
+                auto b = e->To();
+                if (!changed[a] && !changed[b]) continue;
+				if(!G.IsContractable(e)){
+					pair.edge = nullptr;
+					continue;
+				}
+				pair = MakePair(e,output.Positions[a],output.Positions[b],Qv[a]+Qv[b]);
+				
+			}
         }
 
         // In the end, we check if the result mesh is watertight and manifold.
@@ -269,7 +415,14 @@ namespace VCX::Labs::GeometryProcessing {
         static constexpr auto GetCotangent {
             [] (glm::vec3 vAngle, glm::vec3 v1, glm::vec3 v2) -> float {
                 // your code here:
-                return 0.0f;
+				auto a = v1-vAngle;
+				auto b = v2-vAngle;
+				float denominator = glm::length(glm::cross(a, b));
+				if (denominator < 1e-8f) {
+					return 0.0f;
+				}
+				float ans = glm::dot(a,b)/denominator;
+                return glm::clamp(ans,-1e4f,1e4f);
             }
         };
 
@@ -290,6 +443,27 @@ namespace VCX::Labs::GeometryProcessing {
             Engine::SurfaceMesh curr_mesh = prev_mesh;
             for (std::size_t i = 0; i < input.Positions.size(); ++i) {
                 // your code here: curr_mesh.Positions[i] = ...
+				auto p = prev_mesh.Positions[i];
+				glm::vec3 sum(0.0f);
+				float wsum = 0.0f;
+				for(auto opposite : G.Vertex(i)->Ring()){
+					auto e = opposite->PrevEdge();//neighbor(j)->p(i)
+					auto j = e->To();
+					auto neighbor = prev_mesh.Positions[j];
+					float weight = 1.0f;
+					if(!useUniformWeight){
+						auto a = e->OppositeVertex();
+						auto b = e->TwinEdge()->OppositeVertex();
+						weight = GetCotangent(prev_mesh.Positions[a],p,neighbor)+GetCotangent(prev_mesh.Positions[b],p,neighbor);
+						weight = glm::max(weight,0.0f);
+					}
+					sum+=weight*neighbor;
+					wsum+=weight;
+				}
+				if(wsum>1e-8f){
+					auto aver = sum/wsum;
+					curr_mesh.Positions[i] = (1.0f-lambda)*p+lambda*aver;
+				}
             }
             // Move curr_mesh to prev_mesh.
             prev_mesh.Swap(curr_mesh);
@@ -301,7 +475,166 @@ namespace VCX::Labs::GeometryProcessing {
     }
 
     /******************* 5. Marching Cubes *****************/
-    void MarchingCubes(Engine::SurfaceMesh & output, const std::function<float(const glm::vec3 &)> & sdf, const glm::vec3 & grid_min, const float dx, const int n) {
-        // your code here:
-    }
+    void MarchingCubes(
+					   Engine::SurfaceMesh & output,
+					   const std::function<float(const glm::vec3 &)> & sdf,
+					   const glm::vec3 & grid_min,
+					   const float dx,
+					   const int n
+					   ) {
+		output = Engine::SurfaceMesh{};
+		
+		if (n <= 0 || !std::isfinite(dx) || dx <= 0.0f) {
+			return;
+		}
+		
+		static constexpr int edgeEnds[12][2] = {
+			{0, 1}, {2, 3}, {4, 5}, {6, 7},
+			{0, 2}, {4, 6}, {1, 3}, {5, 7},
+			{0, 4}, {1, 5}, {2, 6}, {3, 7}
+		};
+		
+		const std::size_t side = static_cast<std::size_t>(n) + 1;
+		
+		auto nodeIndex = [side](int x, int y, int z) -> std::size_t {
+			return static_cast<std::size_t>(x)
+			+ side * (
+					  static_cast<std::size_t>(y)
+					  + side * static_cast<std::size_t>(z)
+					  );
+		};
+		
+		std::vector<float> field(side * side * side);
+		
+		for (int z = 0; z <= n; ++z) {
+			for (int y = 0; y <= n; ++y) {
+				for (int x = 0; x <= n; ++x) {
+					auto p = grid_min + dx * glm::vec3(x, y, z);
+					field[nodeIndex(x, y, z)] = sdf(p);
+				}
+			}
+		}
+		
+		std::unordered_map<std::uint64_t, std::uint32_t> edgeCache;
+		
+		std::unordered_map<std::size_t, std::uint32_t> zeroNodeCache;
+		
+		auto addVertex = [&](const glm::vec3 & p) -> std::uint32_t {
+			auto index =
+			static_cast<std::uint32_t>(output.Positions.size());
+			
+			output.Positions.push_back(p);
+			return index;
+		};
+		
+		for (int z = 0; z < n; ++z) {
+			for (int y = 0; y < n; ++y) {
+				for (int x = 0; x < n; ++x) {
+					std::array<glm::vec3, 8> positions;
+					std::array<float, 8> values;
+					std::array<std::size_t, 8> nodes;
+					
+					std::uint32_t state = 0;
+					
+					for (int i = 0; i < 8; ++i) {
+						int gx = x + (i & 1);
+						int gy = y + ((i >> 1) & 1);
+						int gz = z + ((i >> 2) & 1);
+						
+						nodes[i] = nodeIndex(gx, gy, gz);
+						positions[i] =
+						grid_min + dx * glm::vec3(gx, gy, gz);
+						values[i] = field[nodes[i]];
+						
+						// 按教程约定：正值置 1。
+						if (values[i] > 0.0f) {
+							state |= 1U << i;
+						}
+					}
+					
+					auto mask = c_EdgeStateTable[state];
+					
+					if (mask == 0) {
+						continue;
+					}
+					
+					std::array<std::uint32_t, 12> edgeVertex{};
+					
+					for (int e = 0; e < 12; ++e) {
+						if ((mask & (1U << e)) == 0) {
+							continue;
+						}
+						
+						int a = edgeEnds[e][0];
+						int b = edgeEnds[e][1];
+
+						std::uint64_t key =
+						3ULL * static_cast<std::uint64_t>(nodes[a])
+						+ e / 4;
+						
+						auto found = edgeCache.find(key);
+						
+						if (found != edgeCache.end()) {
+							edgeVertex[e] = found->second;
+							continue;
+						}
+						
+						std::uint32_t index;
+						
+						if (values[a] == 0.0f || values[b] == 0.0f) {
+							int endpoint = values[a] == 0.0f ? a : b;
+							
+							auto zero =
+							zeroNodeCache.find(nodes[endpoint]);
+							
+							if (zero != zeroNodeCache.end()) {
+								index = zero->second;
+							} else {
+								index = addVertex(positions[endpoint]);
+								zeroNodeCache.emplace(
+													  nodes[endpoint], index
+													  );
+							}
+						} else {
+							double fa = values[a];
+							double fb = values[b];
+							
+							float t =
+							static_cast<float>(fa / (fa - fb));
+							
+							auto p =
+							(1.0f - t) * positions[a]
+							+ t * positions[b];
+							
+							index = addVertex(p);
+						}
+						
+						edgeVertex[e] = index;
+						edgeCache.emplace(key, index);
+					}
+					
+					auto const & row = c_EdgeOrdsTable[state];
+					
+					for (
+						 int k = 0;
+						 k + 2 < 16 && row[k] != -1;
+						 k += 3
+						 ) {
+						auto a = edgeVertex[row[k]];
+						auto b = edgeVertex[row[k + 1]];
+						auto c = edgeVertex[row[k + 2]];
+						
+						if (a == b || b == c || c == a) {
+							continue;
+						}
+
+						output.Indices.insert(
+											  output.Indices.end(),
+											  {a, c, b}
+											  );
+					}
+				}
+			}
+		}
+	}
 } // namespace VCX::Labs::GeometryProcessing
