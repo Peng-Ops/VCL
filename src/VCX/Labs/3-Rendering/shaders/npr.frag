@@ -29,7 +29,11 @@ uniform vec3 u_WarmColor;
 
 vec3 Shade (vec3 lightDir, vec3 normal) {
     // your code here:
-    return vec3(0);
+    vec3 N = normalize(normal);
+    vec3 L = normalize(lightDir);
+    float t = (dot(N,L)+1.0)/2.0;
+    t = floor(t * 3.0 + 0.5) / 3.0;
+    return mix(u_CoolColor,u_WarmColor,t);
 }
 
 void main() {

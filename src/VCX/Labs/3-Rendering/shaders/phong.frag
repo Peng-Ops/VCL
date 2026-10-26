@@ -38,7 +38,40 @@ uniform sampler2D u_HeightMap;
 
 vec3 Shade(vec3 lightIntensity, vec3 lightDir, vec3 normal, vec3 viewDir, vec3 diffuseColor, vec3 specularColor, float shininess) {
     // your code here:
-    return vec3(0);
+    vec3 N = normalize(normal);
+    vec3 L = normalize(lightDir);
+    vec3 V = normalize(viewDir);
+
+    float NdotL = dot(N, L);
+    if (NdotL <= 0.0) {
+        return vec3(0.0);
+    }
+
+    vec3 diffuse = diffuseColor * NdotL;
+
+    float specularAngle = 0.0;
+
+    if (u_UseBlinn) {
+        // Blinn-Phong
+        vec3 halfVector = L + V;
+
+        if (dot(halfVector, halfVector) > 0.0) {
+            vec3 H = normalize(halfVector);
+            specularAngle = max(dot(N, H), 0.0);
+        }
+    } else {
+        // Phong
+        vec3 R = reflect(-L, N);
+        specularAngle = max(dot(R, V), 0.0);
+    }
+
+    float specularFactor = specularAngle > 0.0
+        ? pow(specularAngle, shininess)
+        : 0.0;
+
+    vec3 specular = specularColor * specularFactor;
+
+    return lightIntensity * (diffuse + specular);
 }
 
 vec3 GetNormal() {
