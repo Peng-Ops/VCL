@@ -47,7 +47,9 @@ void main() {
     // Environment component
 
     // your code here
-    total += vec3(0) * u_EnvironmentScale;
+    vec3 reflectdir = reflect(-viewDir,normal);
+    vec3 environmentcolor = pow(texture(u_EnvironmentMap,reflectdir).rgb,vec3(gamma));
+    total += environmentcolor * u_EnvironmentScale;
 
     // Iterate lights.
     for (int i = 0; i < u_CntPointLights; i++) {

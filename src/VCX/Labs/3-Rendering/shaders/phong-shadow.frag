@@ -38,7 +38,7 @@ float Shadow(vec4 lightSpacePosition, vec3 normal, vec3 lightDir) {
     pos = pos * 0.5 + 0.5;
 
     // your code here: closestDepth = ?
-    float closestDepth = 0;
+    float closestDepth = texture(u_ShadowMap, pos.xy).r;
     // your code end
 
     float curDepth = pos.z;
@@ -50,8 +50,32 @@ float Shadow(vec4 lightSpacePosition, vec3 normal, vec3 lightDir) {
 
 vec3 Shade(vec3 lightIntensity, vec3 lightDir, vec3 normal, vec3 viewDir, vec3 diffuseColor, vec3 specularColor, float shininess) {
     // your code here:
-    return vec3(0);
+    vec3 N = normalize(normal);
+    vec3 L = normalize(lightDir);
+    vec3 V = normalize(viewDir);
+
+    float NdotL = dot(N, L);
+    if (NdotL <= 0.0) {
+        return vec3(0.0);
+    }
+
+    vec3 diffuse = diffuseColor * NdotL;
+
+    float specularAngle = 0.0;
+
+    vec3 R = reflect(-L, N);
+    specularAngle = max(dot(R, V), 0.0);
+
+
+    float specularFactor = specularAngle > 0.0
+        ? pow(specularAngle, shininess)
+        : 0.0;
+
+    vec3 specular = specularColor * specularFactor;
+
+    return lightIntensity * (diffuse + specular);
 }
+
 
 void main() {
     float gamma          = 2.2;
