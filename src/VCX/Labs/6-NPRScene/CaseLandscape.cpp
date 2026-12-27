@@ -153,7 +153,7 @@ namespace VCX::Labs::NPRScene {
         for (int i=0; i<4; ++i) if (ImGui::Button(Locations[_scene].Views[i].Name, {-1, 30})) SetView(i);
         ImGui::Spacing();
         ImGui::TextDisabled("EXPLORATION");
-        ImGui::TextWrapped("Click the scene to focus.\nWASD  move | Q/E  down/up\nRight drag  look | Shift  sprint\nWheel  field of view | R  reset\n1-4  camera locations");
+        ImGui::TextWrapped("Click the scene to focus.\nWASD  move | Q/E  down/up\nLeft drag  look | Shift  sprint\nWheel  field of view | R  reset\n1-4  camera locations");
         ImGui::SliderFloat("Move speed", &_speed, 3, 40, "%.0f");
         auto const eye = _land.Camera.Eye;
         ImGui::Text("Position: %.1f, %.1f, %.1f", eye.x, eye.y, eye.z);
@@ -403,7 +403,7 @@ namespace VCX::Labs::NPRScene {
         if (!focused && !hovered) return;
         auto & camera = _land.Camera;
         glm::vec3 direction = glm::normalize(camera.Target - camera.Eye);
-        if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Right, 0)) {
+        if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) {
             float yaw = std::atan2(direction.x, -direction.z) + io.MouseDelta.x * .0035f;
             float pitch = std::asin(std::clamp(direction.y, -.99f, .99f)) - io.MouseDelta.y * .0035f;
             pitch = std::clamp(pitch, -1.45f, 1.45f);
