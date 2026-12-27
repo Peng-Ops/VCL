@@ -27,6 +27,8 @@ namespace VCX::Labs::Common {
     }
 
     void UI::Setup(std::span<std::reference_wrapper<Common::ICase>> cases, std::size_t &caseId) {
+        if (_options.ExplorerHeightFraction == 0 && ImGui::IsKeyPressed(ImGuiKey_F1, false))
+            _layout.SideWindowHiddenToggle = true;
         auto newCaseId = caseId;
         if (! _layout.SideWindowHidden)
             newCaseId = setupSideWindow(cases, caseId);
@@ -44,6 +46,21 @@ namespace VCX::Labs::Common {
 
     std::size_t UI::setupSideWindow(std::span<std::reference_wrapper<Common::ICase>> cases, std::size_t const caseId) {
         std::size_t newCaseId = caseId;
+        // A single full-window demo can use all sidebar space for its controls.
+        if (_options.ExplorerHeightFraction == 0) {
+            ImGui::SetNextWindowPos(_layout.SideWindowPosition);
+            ImGui::SetNextWindowSize(_layout.SideWindowSize);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16*_scaleUI, 16*_scaleUI));
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8*_scaleUI, 8*_scaleUI));
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(7*_scaleUI, 5*_scaleUI));
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4*_scaleUI);
+            ImGui::Begin("Controls", nullptr, (ImGuiWindowFlags_NoDecoration & ~ImGuiWindowFlags_NoScrollbar) |
+                         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+            cases[caseId].get().OnSetupPropsUI();
+            ImGui::End();
+            ImGui::PopStyleVar(4);
+            return caseId;
+        }
 
         ImGui::PushStyleColor(ImGuiCol_WindowBg, 0xFF262525);
         ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, 0xFF262525);
@@ -141,7 +158,7 @@ namespace VCX::Labs::Common {
 
         ImGui::SameLine();
         ImGui::SetCursorPosX(_layout.MainWindowSize.x * .5f);
-        ImGuiHelper::TextCentered("RESULT VIEWER");
+        ImGuiHelper::TextCentered(_options.ExplorerHeightFraction == 0 ? casei.GetName() : "RESULT VIEWER");
         ImGui::SameLine();
         ImGui::SetCursorPosX(_layout.MainWindowSize.x - _layout.Spacing * 2);
         ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
@@ -239,6 +256,7 @@ namespace VCX::Labs::Common {
 
     void UI::updateLayout() {
         const auto [windowWidth, windowHeight] = Engine::GetCurrentWindowSize();
+        if (!windowWidth || !windowHeight) return;
         float const fontSize      = std::floor(ImGuiGetDefaultFontSize() * _scaleUI);
         ImVec2 const framePadding = _style.FramePadding;
 

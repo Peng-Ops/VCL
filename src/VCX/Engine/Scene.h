@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <variant>
 
 #include "Engine/Camera.hpp"
@@ -48,7 +49,7 @@ namespace VCX::Engine {
     };
 
     struct Material {
-        BlendMode                     Blend;
+        BlendMode                     Blend    { BlendMode::Opaque };
         Texture2D<Formats::RGBA8>     Albedo   { 1, 1 };
         // Phong/Blinn-Phong:  MetaSpec = [Specular (RGB), Shininess  (Alpha)]
         // PBR workflow I:     MetaSpec = [Metallic (Red), Smoothness (Alpha)]
@@ -60,6 +61,7 @@ namespace VCX::Engine {
         Texture2D<Formats::RGBA8>     Normal   { 1, 1 };
         Texture2D<Formats::RGBA8>     PBR      { 1, 1 };
         Texture2D<Formats::R8>        Height   { 1, 1 };
+        std::string                   Name; // Source material name for per-surface effects.
     };
 
     struct Model {

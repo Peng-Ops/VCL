@@ -1,9 +1,11 @@
 # Lab 6 – Landscape Gallery
 
-Select a scene at the top of the property panel. The gallery reuses the Lab 3
-SceneObject resource uploader, the common UI, and one Lab 6 rendering pipeline.
-Each change loads just the selected location, restores its first camera, resets
-time and atmosphere, and invalidates the directional shadow map.
+See the [quick start](../README.md) for the build, controls and test commands.
+The sidebar selects a location, four camera presets and a style. The gallery
+reuses the scene uploader and the common ImGui UI. A single worker prepares
+mesh and texture data when selecting another location. The GL thread uploads
+the result, selects the first camera and resets time, fog and shadow history.
+Batch exports load each scene synchronously.
 
 | CLI index | Location | Main features |
 | --- | --- | --- |
@@ -11,15 +13,16 @@ time and atmosphere, and invalidates the directional shadow map.
 | 2 | Sakura Shrine | Torii, lanterns, stepped approach and stream |
 | 3 | White Cliffs | Red lighthouse, granite cliffs and sailboats |
 | 4 | Starry Village | Moon, stars, chapel, glowing windows and footbridge |
-| 5 | Autumn Railway | Moving train and a stone viaduct over a river |
-| 6 | Rivermeadow | Original imported village environment |
+| 5 | Autumn Railway | Locomotive with steam, falling leaves and a five-span stone viaduct |
+| 6 | Rivermeadow | Imported village, new market stalls, pasture fences and riverside paths |
 
-Locations 1–5 use imported mountains and landmarks with procedural ground
-close to roads, streams and tracks. In `Locations.cpp`, palette models use
-triangle-centroid color sampling and batching by color. Detailed models keep
-UVs and normals and batch by material. The landscape shader samples base
-color and normal maps and derives the tangent frame from screen derivatives.
-Camera presets are in `Locations.h`.
+The first five scenes share an indexed height field. All six have a separate
+ring mesh for the ridgeline. Detailed models keep UVs and normals and batch
+by material. Surface tangents come from screen derivatives. Flat models use
+one batch with a 24-bit RGB integer stored exactly in a float. A flat vertex
+output carries the color and the face tag to the fragment shader. The
+ground, foliage, grass and petals use distinct types so only their intended
+shaders modify them. Camera presets live in `Locations.h`.
 
 All runtime assets are local. See `assets/scenes/gallery/SOURCES.md` for
 credits and `assets/scenes/gallery/detail/manifest.json` for source URLs,
@@ -82,22 +85,17 @@ outlines fade with distance.
 
 ### Manga NPR + PBR
 
-The fourth stylized mode targets Japanese anime cel shading. It combines a GGX
-microfacet direct-light response and material-aware highlights with stable
-screen-space value bands. The anime pass uses clean three-level color blocks,
-cool shadow tint, warm highlights and depth/normal-derived ink contours. A very
-faint shadow tone can be enabled, but halftone is not the main appearance. It
-bypasses temporal filtering and bloom so those effects cannot smear or pulse
-the screen-tone pattern. **Shadow tone size**, **Ink strength**, **PBR
-highlights**, and **Color manga** are independently adjustable. This mode does not claim full PBR
-because there is no environment probe and imported assets lack consistent
-metallic-roughness maps.
+The surface pass combines material ramps with GGX highlights. The screen-space
+pass uses four gray levels, diagonal hatching and ink from depth and normal
+discontinuities. **Tone scale**, **Ink strength**, **Highlights** and
+**Hatching** control the result. The mode skips bloom and temporal filtering
+to keep thin lines crisp. It uses direct lighting without an environment probe.
 
 ### Command line
 
 Capture and gallery commands default to the original renderer. Select a style
 with `--original`, `--vangogh`, `--oil`, `--cartoon` or `--npr-pbr`.
-`--monet` remains as a compatibility alias for `--oil`.
+Legacy flags `--monet` and `--genshin` select `--oil` and `--cartoon` respectively.
 
 ```powershell
 xmake run lab6 --vangogh --scene 4 --view 1 --capture moonrise.png
@@ -109,20 +107,18 @@ xmake run lab6 --npr-pbr --scene 3 --view 1
 
 ## Build and run
 
-Run from the `vci-2026` project root, with the same xmake / MSVC environment used
-for Lab 3:
+From the repository root, use CMake 3.24+, a C++20 compiler, Python 3 and Ninja.
+The first configure downloads dependencies with fixed hashes. The application
+requires a desktop OpenGL 4.1 context, including for hidden-window exports.
 
 ```powershell
-xmake build lab6
-xmake run lab6
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release --target lab6 --parallel
+.\build\release\bin\lab6.exe
 ```
 
-`lab3` remains a separate build target. Lab 6 reuses the engine, common ImGui UI
-and Lab 3's `SceneObject` resource bridge; its own app, input and shaders live in
-`src/VCX/Labs/6-NPRScene/`. The shared material uploader also receives a sampler
-fix: OpenGL magnification uses linear filtering, since mipmap filters are valid
-only for minification. The common UI adds a configurable explorer height so this
-single-scene app has room for its controls; the existing labs keep the default.
+The Xmake target is still available via `xmake build lab6` and `xmake run lab6`.
+The application, input and shaders live in `src/VCX/Labs/6-NPRScene/`.
 
 ## Controls
 
@@ -133,20 +129,20 @@ Click inside the scene to focus it before keyboard movement.
 | W / A / S / D | Move horizontally |
 | Q / E | Move down / up |
 | Hold Shift | Move three times faster |
-| Right mouse drag | Look around |
+| Left mouse drag | Look around |
 | Mouse wheel | Adjust field of view |
 | R | Restore the selected camera preset |
 | 1 / 2 / 3 / 4 | Select a camera preset |
+| Space | Pause or resume animation |
+| F1 | Hide or reveal the sidebar |
 
-The sidebar offers four camera locations, movement speed, shadow and animation
-toggles, atmosphere strength, MSAA, render resolution and PNG export. Interactive
-rendering uses a fixed 80% resolution with MSAA off, reflections, volumetric
-clouds and soft shadows off. Command-line captures use full resolution.
-Movement is scaled by elapsed frame time. Camera
-movement is bounded to the scene footprint and keeps the
-eye above the terrain with a small clearance. Rivermeadow uses a conservative
-flat lower limit because its imported terrain does not use the procedural
-height function.
+The initial render scale is 100% with MSAA off. Reflections, volumetric
+clouds and directional shadows start enabled. Soft shadows are optional.
+Movement is scaled by elapsed time and bounded to the scene footprint.
+Height limits follow the terrain, pedestrian bridges and railway deck.
+The eye can travel through the viaduct arches. Static paused views reuse the
+last image until the camera, render size or settings change. **Save PNG**
+appends a numeric suffix if the interactive export path already exists.
 
 ## Rivermeadow assets and layout
 
@@ -167,21 +163,24 @@ offline; the full asset downloads are not required.
 
 ## Lighting and motion
 
-Expand **Lighting and motion** in any of the three stylized modes. Settings
-are shared across styles except for **Impasto**, which is specific to Van Gogh.
-Original and zero mix bypass the following effects.
+Expand **Light and atmosphere** for the controls shared by all styles.
+The base renderer also supports ambient occlusion and bloom.
 
-1. **Soft shadows** searches the 1024² directional shadow map for blockers,
-   then scales a 16-tap disk filter by blocker separation. Disable it to
-   restore 3×3 PCF. **Sun shadows** controls both methods. Animated windmill
-   and train shadows update at 15 Hz to reduce repeated all-caster rendering.
+1. **Soft shadows** searches the 2048² directional shadow map for blockers,
+   then scales a 16-tap disk filter by blocker separation. The default filter
+   gathers four neighborhoods for a continuous 3×3 PCF footprint. Shadow maps
+   update on scene or setting changes, and at up to 24 Hz for windmill and
+   train movement or 6 Hz for the small boat displacement. The train emits
+   depth-tested steam puffs positioned from the stack at their time of birth.
 2. **Water reflections** renders the sky and land again at half width and
    height with the camera mirrored about the water plane. Fragments below
    the plane are clipped. The water shader distorts the image with its wave
    normal and increases reflection toward grazing angles. Golden Fields
    has no water. Underwater views fall back to the base surface shader.
-3. **Volume clouds** integrates a moving 3D noise field in ten steps through
-   a horizontal cloud layer. The sun direction affects density shading and
+3. **Volumetric clouds** integrates a moving 3D noise field in ten steps through
+   a horizontal layer. A reusable 256² noise texture stores adjacent slices
+   in RG and a separate water and terrain noise field in B. Sky shading runs
+   after opaque objects so depth testing can skip occluded pixels. The sun direction affects density shading and
    the toon style quantizes the lighting. The night palette preserves stars.
 4. The main pass writes color, normals and motion group tags alongside depth.
    **SSAO** reconstructs world positions from depth and estimates local
@@ -204,18 +203,17 @@ Original and zero mix bypass the following effects.
 For lighter interactive rendering, reduce render scale or disable reflections
 and volume clouds. Compare scene 3 view 2 for reflections, scene 4 view 2 for
 bloom, scene 1 view 1 for brush relief and scene 5 view 1 for train motion.
-Use interactive movement or a single 12-frame capture for temporal checks.
-Gallery export changes the preset each frame, so history resets for every image.
+Use interactive motion or `--benchmark` for temporal tests. Fixed-time exports
+bypass temporal history so a gallery view and a single capture match.
 
 ## Research references
 
 ### Manga NPR + PBR direction
 
-The manga mode pairs microfacet highlights with screen-space halftone and ink.
-The tone pattern is anchored to framebuffer pixels and uses analytic coverage.
-Temporal blending and bloom are bypassed in this mode to prevent dot ghosting
-and glow. It does not use image-based lighting or authored metallic-roughness
-maps, so it remains a real-time hybrid rather than a full production PBR pipeline.
+The manga mode pairs microfacet highlights with screen-space hatching and ink.
+The hatching pattern is anchored to framebuffer pixels. The renderer uses
+authored occlusion, roughness and metallic channels when present, with
+neutral fallback values for untextured models.
 
 Related foundations include the Cook–Torrance microfacet model and the
 metallic-roughness workflow used by real-time PBR systems:
@@ -228,7 +226,7 @@ metallic-roughness workflow used by real-time PBR systems:
 - Karis, B. “Real Shading in Unreal Engine 4.” SIGGRAPH 2013 course notes.
   [Notes](https://blog.selfshadow.com/publications/s2013-shading-course/karis/s2013_pbs_epic_notes_v2.pdf).
 - The manga mode combines GGX distribution, Smith masking-shadowing and
-  Schlick Fresnel from the Cook–Torrance family with screen-anchored halftone
+  Schlick Fresnel from the Cook–Torrance family with screen-anchored hatching
   and screen-space ink contours. This combination is the project's art
   direction rather than a paper-defined universal blend formula.
 
@@ -279,11 +277,21 @@ xmake run lab6 --scene 6 --view 2 --capture riverside.png
 xmake run lab6 --gallery Gallery
 ```
 
-The capture contains the scene viewport, without the sidebar. For a single capture the application
-renders twelve frames, writes the PNG, then exits. `--view` accepts 1 through 4.
-The gallery command cycles through all 24 camera presets in one process and
-writes sceneN-viewM.png files into the specified directory. Use a fresh folder
-if you want to keep older captures.
+PNG exports contain the viewport without the sidebar. Commands resolve output
+paths relative to the caller. Single captures and galleries default to 1600×1000,
+time 0 and single sampling. Use `--size 1440x900 --msaa 4 --time 2.5` to change
+them. By default `--gallery` writes all 24 sceneN-viewM.png files. Adding
+`--scene` or `--view` limits the set. Command-line exports replace existing
+files of the same name.
+
+The benchmark warms up for 12 frames, synchronizes the GPU before and after the
+timed interval, and reports elapsed milliseconds per frame. It excludes scene
+loading and PNG encoding. Run the regression suite with Python and Pillow.
+
+```powershell
+.\build\release\bin\lab6.exe --scene 5 --view 1 --original --benchmark 450
+python -X utf8 tools/check_lab6.py .\build\release\bin\lab6.exe
+```
 
 ## Submission
 

@@ -72,7 +72,7 @@ namespace VCX::Engine::GL {
         scope_t Use() const {
             glActiveTexture(GL_TEXTURE0 + _unit);
             glBindTexture(TypeEnum, Unique<TypeTrait>::Get());
-            return scope_t([=]() {
+            return scope_t([this]() {
                 glActiveTexture(GL_TEXTURE0 + _unit);
                 glBindTexture(TypeEnum, 0);
             });

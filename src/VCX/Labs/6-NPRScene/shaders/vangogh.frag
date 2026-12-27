@@ -14,9 +14,12 @@ vec4 field(vec2 uv) {
     return textureLod(u_Flow,clamp(uv,pad,1.-pad),0.);
 }
 vec2 tangent(vec4 f) {
+    // Invert the double angle directly. The 8-bit field cannot represent
+    // (0.5,0.5) exactly, but filtering can, so give a flat patch a safe axis.
     vec2 t=f.rg*2.-1.;
-    float a=.5*atan(t.y,t.x);
-    return vec2(cos(a),sin(a));
+    float x=clamp(t.x*inversesqrt(max(dot(t,t),1e-8)),-1.,1.);
+    vec2 axis=sqrt(.5+.5*vec2(x,-x));
+    return vec2(axis.x,t.y<0. ? -axis.y : axis.y);
 }
 vec3 paintColor(vec3 c,float edge) {
     float value=dot(c,vec3(.26,.62,.12));

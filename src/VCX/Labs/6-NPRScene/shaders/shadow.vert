@@ -11,7 +11,11 @@ mat2 spin() {
 }
 vec3 animate(vec3 p) {
     if(u_Detail==2 && a_Position.z>3.36) p.xy=spin()*(p.xy-vec2(0,9.0))+vec2(0,9.0);
-    if(u_Detail==0 && u_Scene==4 && a_TexCoord.x==2.) p.x+=26.*sin(.19*u_Time);
+    if(u_Detail==12 && u_Scene==4 && a_TexCoord.x==2.) p.x+=26.*sin(.19*u_Time);
+    if(u_Detail==12 && u_Scene==2 && a_TexCoord.x>=5.) {
+        float phase=a_TexCoord.x*2.4;
+        p.y+=.084*sin(1.2*u_Time+phase)+.032*sin(2.*u_Time+phase);
+    }
     return p;
 }
 void main() { gl_Position=u_LightMatrix*vec4(animate(a_Position),1); }

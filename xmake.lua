@@ -88,6 +88,9 @@ target("lab3")
 -- The final-project environment reuses the Lab 3 scene/GPU resource bridge.
 target("lab6")
     set_kind("binary")
+    if is_plat("mingw") then
+        add_ldflags("-municode")
+    end
     add_deps("lab-common")
     add_headerfiles("src/VCX/Labs/6-NPRScene/*.h")
     add_files("src/VCX/Labs/6-NPRScene/*.cpp")

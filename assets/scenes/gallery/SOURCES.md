@@ -8,12 +8,22 @@ The importer exports local OBJ geometry, base color and normal textures.
 
 | Location | Models and adaptations |
 | --- | --- |
-| All five | Mountain Valley Landscape around procedural local ground and riverbeds |
 | Golden Fields | Dutch Wooden Windmill with animated sails, Medieval House, Cypress Tree |
 | Sakura Shrine | Shinto Shrine, Wooden Garden Bridge, Cherry Blossom Tree |
 | White Cliffs | Red Lighthouse, Granite Cliff Rock, Medieval House |
-| Starry Village | White Wooden Chapel, Stone Arch Bridge, Medieval House, Cypress Tree |
-| Autumn Railway | Pine Tree and Charles Bridge with upper geometry trimmed for the rail deck |
+| Starry Village | White Wooden Chapel, Stone Arch Bridge, Medieval House |
+| Autumn Railway | Pine Tree |
+
+The Mountain Valley Landscape and Charles Bridge models remain in the asset
+inventory. The current ridges and the railway viaduct are generated in C++.
+
+## Poly Haven (CC0 1.0)
+
+The [Coastal Cliff 01 scan](detail/coastal-cliff-01/SOURCES.md) supplies
+geometry, albedo, tangent-space normals and packed ambient occlusion, roughness
+and metallic channels. White Cliffs bends it along the bank, clips submerged
+triangles and adds a lighter chalk tint. The original conversion script is
+`tools/import_polyhaven.py`.
 
 ## Kenney Train Kit 1.1 (CC0)
 
@@ -30,8 +40,8 @@ The importer exports local OBJ geometry, base color and normal textures.
 
 Shared originals and license files live under ../rivermeadow/source/.
 See ../rivermeadow/SOURCES.md. Gallery placements use these models for
-trees, wheat, flowers, rocks, fencing, cart, walls, doors,
-window shutters, roofs and chimneys. Colors are adjusted per location.
+rocks, fencing, a cart, walls, doors, window shutters, roofs and chimneys.
+The gallery generates wheat, meadow flowers and most tree crowns locally. Colors are adjusted per location.
 All geometry is loaded locally.
 
 ## Kenney Pirate Kit 2.1 (CC0)
@@ -47,5 +57,5 @@ as legacy assets. The current lighthouse uses the Mint model.
 https://poly.pizza/m/7SyXZ62xR5
 
 Converted the GLB to quaternius/torii.obj, torii.mtl and atlas.png. Applied
-the node scale and converted the UV origin. The same gate is placed four times.
+the node scale and converted the UV origin. The current approach uses three gates.
 The gate uses vermilion posts and dark trim in the gallery.

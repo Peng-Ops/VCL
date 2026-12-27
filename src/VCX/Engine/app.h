@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <span>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 struct GLFWwindow *               glfwGetCurrentWindow();
 std::uint32_t                     ImGuiGetDefaultFontSize();
@@ -40,12 +42,13 @@ namespace VCX::Engine {
         std::uint32_t                           FontSize;      /**< The desired font size for rendering ImGui texts. */
         std::span<std::string_view const>       IconFileNames; /**< The icons for the main window. Multiple icons of different resolutions can be provided for better visual results. */
         std::span<std::string_view const>       FontFileNames; /**< The fonts for rendering ImGui texts. */
+        bool                                    Visible = true; /**< Keep the GLFW window hidden for batch rendering. */
     };
 } // namespace VCX::Engine
 
 namespace VCX::Engine::Internal {
     void RunApp_Init(AppContextOptions const &);
-    void RunApp_Main(IApp &&);
+    void RunApp_Main(IApp &&, bool visible);
     void RunApp_Shutdown();
 }
 
@@ -62,7 +65,7 @@ namespace VCX::Engine {
         requires std::is_base_of_v<IApp, TApp> && std::is_constructible_v<TApp>
     int RunApp(AppContextOptions const & options) {
         Internal::RunApp_Init(options);
-        Internal::RunApp_Main(TApp());
+        Internal::RunApp_Main(TApp(), options.Visible);
         Internal::RunApp_Shutdown();
         return 0;
     }

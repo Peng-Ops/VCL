@@ -39,7 +39,7 @@ namespace VCX::Engine::GL {
 
         scope_t Use() const {
             glBindSampler(_unit, Get());
-            return scope_t([=]() {
+            return scope_t([this]() {
                 glBindSampler(_unit, 0);
             });
         }

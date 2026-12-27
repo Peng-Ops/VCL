@@ -1,4 +1,7 @@
+#include <algorithm>
 #include <filesystem>
+#include <tuple>
+#include <unordered_map>
 #include <fstream>
 
 #include <spdlog/spdlog.h>
@@ -8,14 +11,16 @@
 
 #include "Engine/loader.h"
 
-namespace std {
-    template<>
-    struct hash<tuple<int, int, int>> {
-        size_t operator()(tuple<int, int, int> const & val) const {
-            auto [i1, i2, i3] = val;
-            return ((i1 ^ (i2 << 1)) >> 1) ^ (i3 << 1);
+namespace {
+    // The OBJ indices are commonly identical or absent. Mix all three as
+    // unsigned values and keep the hash local to the loader.
+    struct ObjVertexHash {
+        std::size_t operator()(std::tuple<int, int, int> const & val) const noexcept {
+            auto [v, n, t] = val;
+            return std::uint32_t(v) * 73856093u ^ std::uint32_t(n) * 19349663u ^ std::uint32_t(t) * 83492791u;
         }
     };
+    using ObjVertexMap = std::unordered_map<std::tuple<int, int, int>, std::uint32_t, ObjVertexHash>;
 }
 
 namespace YAML {
@@ -174,18 +179,24 @@ namespace VCX::Engine {
     static void AddUniqueVertices(
         tinyobj::attrib_t                                            const & attrib,
         std::vector<tinyobj::index_t>                                const & indices,
-        std::unordered_map<std::tuple<int, int, int>, std::uint32_t>         vtxHashList,
+        ObjVertexMap                                                       & vtxHashList,
         SurfaceMesh                                                        & mesh,
         bool                                                         const   simplified     = false) {
+        if (mesh.Indices.empty()) {
+            auto count = std::min(attrib.vertices.size() / 3, indices.size());
+            vtxHashList.reserve(count);
+            mesh.Positions.reserve(count);
+            if (!attrib.normals.empty()) mesh.Normals.reserve(count);
+            if (!attrib.texcoords.empty()) mesh.TexCoords.reserve(count);
+            mesh.Indices.reserve(indices.size());
+        }
         for (auto const & index : indices) {
             auto const vertex = simplified
                 ? std::tuple(index.vertex_index, -1, -1)
                 : std::tuple(index.vertex_index, index.normal_index, index.texcoord_index);
-            if (auto const iter = vtxHashList.find(vertex); iter != vtxHashList.end()) {
-                mesh.Indices.push_back(iter->second);
-            } else {
-                mesh.Indices.push_back(vtxHashList[vertex] = std::uint32_t(mesh.Positions.size()));
-
+            auto [it, inserted] = vtxHashList.try_emplace(vertex, std::uint32_t(mesh.Positions.size()));
+            mesh.Indices.push_back(it->second);
+            if (inserted) {
                 mesh.Positions.emplace_back(attrib.vertices[index.vertex_index * 3 + 0], attrib.vertices[index.vertex_index * 3 + 1], attrib.vertices[index.vertex_index * 3 + 2]);
                 if (index.normal_index >= 0)
                     mesh.Normals.emplace_back(attrib.normals[index.normal_index * 3 + 0], attrib.normals[index.normal_index * 3 + 1], attrib.normals[index.normal_index * 3 + 2]);
@@ -209,7 +220,8 @@ namespace VCX::Engine {
             return {};
         }
 
-        bool const ret = tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err, &file);
+        tinyobj::MaterialFileReader reader(fileName.parent_path().string());
+        bool const ret = tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err, &file, &reader);
         if (! warn.empty())
             spdlog::warn("VCX::Engine::LoadSurfaceMeshOBJ(\"{}\"): {}", fileName.filename().string(), warn);
         if (! err.empty())
@@ -219,8 +231,8 @@ namespace VCX::Engine {
 
         spdlog::trace("VCX::Engine::LoadSurfaceMeshOBJ(\"{}\")", fileName.filename().string());
 
-        std::unordered_map<std::tuple<int, int, int>, std::uint32_t> vtxHashList;
-        SurfaceMesh                                                  mesh;
+        ObjVertexMap vtxHashList;
+        SurfaceMesh mesh;
 
         for (auto const & shape : shapes)
             AddUniqueVertices(attrib, shape.mesh.indices, vtxHashList, mesh, simplified);
@@ -283,6 +295,7 @@ namespace VCX::Engine {
             auto & material = materials.back();
 
             material.Blend = BlendMode::Opaque;
+            material.Name = mats[i].name;
 
             material.Albedo.Fill(glm::vec4(mats[i].diffuse[0], mats[i].diffuse[1], mats[i].diffuse[2], mats[i].dissolve));
             SetMap4(material.Albedo, mats[i].diffuse_texname);
@@ -296,7 +309,7 @@ namespace VCX::Engine {
             material.Height.Fill(0);
             SetMap1(material.Height, mats[i].bump_texname);
 
-            std::unordered_map<std::tuple<int, int, int>, std::uint32_t> vtxHashList;
+            ObjVertexMap vtxHashList;
             AddUniqueVertices(attrib, perMatFaces[i], vtxHashList, model.Mesh);
         }
     }
@@ -373,8 +386,10 @@ namespace VCX::Engine {
         if (root["Materials"]) {
             for (auto const & materialNode : root["Materials"]) {
                 Material material;
-                if (materialNode["Name"])
-                    uniqueMaterials[materialNode["Name"].as<std::string>()] = std::uint32_t(scene.Materials.size());
+                if (materialNode["Name"]) {
+                    material.Name = materialNode["Name"].as<std::string>();
+                    uniqueMaterials[material.Name] = std::uint32_t(scene.Materials.size());
+                }
 
                 SetValue(material.Blend, materialNode["Blend"]);
 

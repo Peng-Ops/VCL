@@ -76,11 +76,12 @@ namespace VCX::Engine::GL {
                 if constexpr (std::is_same_v<DepthStencilFormat, Formats::D32> || std::is_same_v<DepthStencilFormat, Formats::D24S8>)
                     _depthStencilAttachment.template Resize<DepthStencilFormat>(width, height);
             }
-            if (_size != size || _samples != samples) { // Multisample frame buffer.
+            // Single-sample targets draw directly to their ordinary attachments.
+            if (samples > 1 && (_size != size || _samples != samples)) {
                 if constexpr (sizeof...(TexFormats)) ResizeColorAttachmentsMS<TexFormats...>(size, samples);
                 if constexpr (std::is_same_v<DepthStencilFormat, Formats::D32> || std::is_same_v<DepthStencilFormat, Formats::D24S8>) {
                     auto const useTexMS { _depthStencilAttachmentMS.Use() };
-                    glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, FormatEnumOf<DepthStencilFormat>, width, height, GL_TRUE);
+                    glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, InternalFormatEnumOf<DepthStencilFormat>, width, height, GL_TRUE);
                 }
             }
             _size    = size;
@@ -97,7 +98,7 @@ namespace VCX::Engine::GL {
                     glBindFramebuffer(GL_FRAMEBUFFER, 0);
                 });
             } else {
-                return scope_t([=](){
+                return scope_t([this](){
                     glBindFramebuffer(GL_FRAMEBUFFER, 0);
                     glBindFramebuffer(GL_READ_FRAMEBUFFER, _fboMS.Get());
                     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _fbo.Get());
@@ -142,7 +143,7 @@ namespace VCX::Engine::GL {
             requires std::is_same_v<TextureType, UniqueTexture2D> {
             {
                 auto const useTexMS { _colorAttachmentsMS[sizeof...(TexFormats) - sizeof...(Args) - 1].Use() };
-                glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, FormatEnumOf<First>, size.first, size.second, GL_TRUE);
+                glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, InternalFormatEnumOf<First>, size.first, size.second, GL_TRUE);
             }
             if constexpr (sizeof...(Args)) ResizeColorAttachmentsMS<Args...>(size, samples);
         }

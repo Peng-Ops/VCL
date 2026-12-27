@@ -1,5 +1,3 @@
-#pragma once
-
 #include <spdlog/spdlog.h>
 
 #include "Labs/3-Rendering/SceneObject.h"
@@ -43,8 +41,14 @@ namespace VCX::Labs::Rendering {
                 .Add<glm::vec2>("texcoord", Engine::GL::DrawFrequency::Static, 2),
             Engine::GL::PrimitiveType::Triangles);
         item.UpdateVertexBuffer("position", Engine::make_span_bytes<glm::vec3>(mesh.Positions));
-        item.UpdateVertexBuffer("normal", Engine::make_span_bytes<glm::vec3>(mesh.IsNormalAvailable() ? mesh.Normals : mesh.ComputeNormals()));
-        item.UpdateVertexBuffer("texcoord", Engine::make_span_bytes<glm::vec2>(mesh.IsTexCoordAvailable() ? mesh.TexCoords : mesh.GetEmptyTexCoords()));
+        // Select the byte span, not the vector. Mixing an existing vector and
+        // a computed temporary in a conditional copies the entire attribute.
+        item.UpdateVertexBuffer("normal", mesh.IsNormalAvailable()
+            ? Engine::make_span_bytes<glm::vec3>(mesh.Normals)
+            : Engine::make_span_bytes<glm::vec3>(mesh.ComputeNormals()));
+        item.UpdateVertexBuffer("texcoord", mesh.IsTexCoordAvailable()
+            ? Engine::make_span_bytes<glm::vec2>(mesh.TexCoords)
+            : Engine::make_span_bytes<glm::vec2>(mesh.GetEmptyTexCoords()));
         item.UpdateElementBuffer(mesh.Indices);
         return item;
     }
@@ -57,7 +61,7 @@ namespace VCX::Labs::Rendering {
     void SceneObject::ReplaceScene(Engine::Scene const & scene) {
         Reflection       = scene.Reflection;
         AmbientIntensity = scene.AmbientIntensity;
-        Camera           = scene.Cameras[0];
+        Camera           = scene.Cameras.empty() ? Engine::Camera{} : scene.Cameras.front();
 
         if (! scene.Skyboxes.empty()) {
             Skybox.emplace(scene.Skyboxes[0]);
@@ -93,24 +97,26 @@ namespace VCX::Labs::Rendering {
         CntDirectionalLights = directionalLights.size();
 
         Materials.clear();
+        Materials.reserve(scene.Materials.size());
         for (auto const & material : scene.Materials)
-            Materials.push_back(MaterialObject(material));
+            Materials.emplace_back(material);
         
         OpaqueModels.clear();
+        OpaqueModels.reserve(scene.Models.size());
         TransparentModels.clear();
         for (auto const & model : scene.Models) {
             auto const blend = scene.Materials[model.MaterialIndex].Blend;
             if (blend == Engine::BlendMode::Opaque) {
-                OpaqueModels.push_back(ModelObject(model));
+                OpaqueModels.emplace_back(model);
             } else if (blend == Engine::BlendMode::Transparent) {
-                TransparentModels.push_back(ModelObject(model));
+                TransparentModels.emplace_back(model);
             }
         }
 
         auto passConstants = PassConstants {
             .AmbientIntensity   = AmbientIntensity,
         };
-        std::copy(Lights.data(), Lights.data() + std::min(Lights.size(), c_MaxCntLights), passConstants.Lights);
+        std::copy_n(Lights.begin(), std::min(Lights.size(), c_MaxCntLights), passConstants.Lights);
         passConstants.CntPointLights       = int(std::min(CntPointLights,        c_MaxCntLights));
         passConstants.CntSpotLights        = int(std::min(CntSpotLights,         c_MaxCntLights - passConstants.CntPointLights));
         passConstants.CntDirectionalLights = int(std::min(CntDirectionalLights,  c_MaxCntLights - passConstants.CntPointLights - passConstants.CntSpotLights));

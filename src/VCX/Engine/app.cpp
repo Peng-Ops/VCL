@@ -74,9 +74,10 @@ namespace VCX::Engine::Internal {
         RunApp_InitImGui(options);
     }
 
-    void RunApp_Main(IApp && app) {
+    void RunApp_Main(IApp && app, bool visible) {
         RunApp_InitGLFWWindowCallbacks(app);
-        glfwShowWindow(g_glfwWindow);
+        if (visible) glfwShowWindow(g_glfwWindow);
+        else glfwSwapInterval(0);
         while (! glfwWindowShouldClose(g_glfwWindow)) {
             RunApp_Frame(app);
             glfwPollEvents();
