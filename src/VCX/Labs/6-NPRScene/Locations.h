@@ -15,7 +15,7 @@ namespace VCX::Labs::NPRScene {
             {"Windmill trail",{12,6,32},{0,6,0}}, {"Wheat level",{-6,2,21},{1,7,0}},
             {"Farmstead",{3,5,-10},{-6,3,-20}}, {"Hilltop",{24,17,-28},{-3,5,0}}}},
         {"Sakura Shrine", {-.65f,.9f,.5f}, .008f, {
-            {"Pilgrim path",{28,16,48},{0,9,-14}}, {"Crossing",{24,13,30},{0,6,6}},
+            {"Pilgrim path",{0,30,58},{0,10,-20}}, {"Crossing",{32,18,-4},{0,10,-20}},
             {"Sanctuary",{9,11,-4},{0,11,-19}}, {"Spring canopy",{-15,32,19},{0,7,-6}}}},
         {"White Cliffs", {-.55f,.85f,.7f}, .003f, {
             {"Headland",{30,21,35},{4,12,0}}, {"Beach",{39,5,12},{4,12,0}},
