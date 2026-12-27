@@ -136,8 +136,8 @@ struct World : Brush {
                 || !asset.Models[0].Mesh.IsNormalAvailable())
                 throw std::runtime_error("Missing textured gallery mesh: "+name);
             auto & mat=asset.Materials.at(asset.Models[0].MaterialIndex);
-            mat.MetaSpec=Engine::LoadImageRGBA(dir+"normal.jpg");
-            if(mat.Albedo.GetSizeX()<2 || mat.MetaSpec.GetSizeX()<2)
+            mat.Normal=Engine::LoadImageRGBA(dir+"normal.jpg");
+            if(mat.Albedo.GetSizeX()<2 || mat.Normal.GetSizeX()<2)
                 throw std::runtime_error("Missing textures: "+name);
             mat.Blend=Engine::BlendMode::Opaque;
             scene.Materials.push_back(std::move(mat));

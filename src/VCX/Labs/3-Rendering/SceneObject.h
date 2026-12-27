@@ -17,6 +17,8 @@ namespace VCX::Labs::Rendering {
     struct MaterialObject {
         Engine::GL::UniqueTexture2D Albedo;
         Engine::GL::UniqueTexture2D MetaSpec;
+        Engine::GL::UniqueTexture2D Normal;
+        Engine::GL::UniqueTexture2D PBR;
         Engine::GL::UniqueTexture2D Height;
 
         explicit MaterialObject(Engine::Material const & material);

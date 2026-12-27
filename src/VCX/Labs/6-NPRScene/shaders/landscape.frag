@@ -13,6 +13,7 @@ uniform float u_Fog;
 uniform int u_Scene;
 uniform int u_Detail;
 uniform sampler2D u_NormalMap;
+uniform sampler2D u_PBRMap;
 uniform bool u_Water;
 uniform bool u_Monet;
 uniform float u_Toon;
@@ -177,18 +178,27 @@ void main() {
         vec3 H=normalize(V+u_Sun);
         float nDotH=max(dot(N,H),0.);
         float vDotH=max(dot(V,H),0.);
-        float metallic=0.;
-        float roughness=.72;
-        if(u_Detail==5) roughness=.88;
-        else if(u_Detail==3) roughness=.9;
-        else if(u_Detail==2) roughness=.58;
-        else if(u_Detail==6) roughness=.76;
-        else if(u_Detail==0) {
+        vec4 ormSample=texture(u_PBRMap,v_TexCoord);
+        bool hasPBR=ormSample.a>.5;
+        vec3 orm=ormSample.rgb;
+        float ambientOcclusion=clamp(orm.r,0.,1.);
+        float metallic=clamp(orm.b,0.,1.);
+        float roughness=clamp(orm.g,.08,1.);
+        if(!hasPBR) {
+            ambientOcclusion=1.;
+            roughness=.72;
+            metallic=0.;
+            if(u_Detail==5) roughness=.88;
+            else if(u_Detail==3) roughness=.9;
+            else if(u_Detail==2) roughness=.58;
+            else if(u_Detail==6) roughness=.76;
+            else if(u_Detail==0) {
             float hi=max(max(albedo.r,albedo.g),albedo.b);
             float lo=min(min(albedo.r,albedo.g),albedo.b);
             metallic=.18*smoothstep(.68,.94,dot(albedo.rgb,vec3(.299,.587,.114)))
                         *(1.-smoothstep(.035,.17,hi-lo));
             roughness=.66;
+            }
         }
         float alpha=roughness*roughness;
         vec3 f0=mix(vec3(.04),base,metallic);
@@ -198,7 +208,7 @@ void main() {
         vec3 specular=D*G*F/max(4.*nDotV*max(nDotL,.001),1e-4);
         vec3 direct=vec3(1.12,1.03,.85)*visibility;
         vec3 diffusePBR=base*(1.-metallic)*(1.-F)*direct*nDotL/3.14159265;
-        vec3 ambientPBR=base*(1.-metallic)*ambient*.62;
+        vec3 ambientPBR=base*(1.-metallic)*ambient*.62*ambientOcclusion;
         // This project has no IBL probe. The small Fresnel-tinted ambient term
         // is a neutral approximation rather than claiming full image-based PBR.
         vec3 pbr=ambientPBR+diffusePBR+u_PBRSpecular*specular*direct*nDotL;

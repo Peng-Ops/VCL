@@ -69,7 +69,8 @@ namespace VCX::Labs::NPRScene {
         _paintProgram.GetUniforms().SetByName("u_Flow", 1);
         _surfaceProgram.GetUniforms().SetByName("u_DiffuseMap", 0);
         _surfaceProgram.GetUniforms().SetByName("u_ShadowMap", 3);
-        _surfaceProgram.GetUniforms().SetByName("u_NormalMap", 1);
+        _surfaceProgram.GetUniforms().SetByName("u_NormalMap", 9);
+        _surfaceProgram.GetUniforms().SetByName("u_PBRMap", 10);
         _shadow.GetDepthStencilAttachment().SetUnit(3);
         _shadow.Resize({1024, 1024});
         SetScene(scene);
@@ -255,7 +256,8 @@ namespace VCX::Labs::NPRScene {
             for (auto const & model : _land.OpaqueModels) {
                 auto const & material = _land.Materials[model.MaterialIndex];
                 uniforms.SetByName("u_Detail",_detailTypes.at(model.MaterialIndex));
-                model.Mesh.Draw({ material.Albedo.Use(), material.MetaSpec.Use(), _shadow.GetDepthStencilAttachment().Use(), _surfaceProgram.Use() });
+                model.Mesh.Draw({ material.Albedo.Use(), material.MetaSpec.Use(), material.Normal.Use(), material.PBR.Use(),
+                                 _shadow.GetDepthStencilAttachment().Use(), _surfaceProgram.Use() });
             }
             if (mirrored) {
                 glDisable(GL_DEPTH_TEST);
@@ -266,7 +268,8 @@ namespace VCX::Labs::NPRScene {
             uniforms.SetByName("u_Water", 1);
             for (auto const & model : _water.OpaqueModels) {
                 auto const & material = _water.Materials[model.MaterialIndex];
-                model.Mesh.Draw({ material.Albedo.Use(), material.MetaSpec.Use(), _shadow.GetDepthStencilAttachment().Use(), _surfaceProgram.Use() });
+                model.Mesh.Draw({ material.Albedo.Use(), material.MetaSpec.Use(), material.Normal.Use(), material.PBR.Use(),
+                                 _shadow.GetDepthStencilAttachment().Use(), _surfaceProgram.Use() });
             }
             glDisable(GL_DEPTH_TEST);
         };

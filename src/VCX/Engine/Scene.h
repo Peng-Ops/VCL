@@ -54,6 +54,11 @@ namespace VCX::Engine {
         // PBR workflow I:     MetaSpec = [Metallic (Red), Smoothness (Alpha)]
         // PBR workflow II:    MetaSpec = [Specular (RGB), Glossiness (Alpha)]
         Texture2D<Formats::RGBA8>     MetaSpec { 1, 1 };
+        // Lab 6 uses explicit PBR maps when available. Normal stores tangent-space
+        // normals, while PBR stores ORM in RGB (occlusion, roughness, metallic).
+        // Legacy scenes keep using MetaSpec and receive neutral defaults here.
+        Texture2D<Formats::RGBA8>     Normal   { 1, 1 };
+        Texture2D<Formats::RGBA8>     PBR      { 1, 1 };
         Texture2D<Formats::R8>        Height   { 1, 1 };
     };
 

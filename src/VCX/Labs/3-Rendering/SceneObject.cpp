@@ -31,6 +31,8 @@ namespace VCX::Labs::Rendering {
     MaterialObject::MaterialObject(Engine::Material const & material) :
         Albedo(MakeTexture(material.Albedo, 0)),
         MetaSpec(MakeTexture(material.MetaSpec, 1)),
+        Normal(MakeTexture(material.Normal, 9)),
+        PBR(MakeTexture(material.PBR, 10)),
         Height(MakeTexture(material.Height, 2)) {
     }
 

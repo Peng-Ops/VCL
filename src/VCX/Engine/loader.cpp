@@ -290,6 +290,9 @@ namespace VCX::Engine {
             material.MetaSpec.Fill(glm::vec4(mats[i].specular[0], mats[i].specular[1], mats[i].specular[2], mats[i].shininess / 256.f));
             SetMap4(material.MetaSpec, mats[i].specular_texname);
 
+            material.Normal.Fill(glm::vec4(.5f, .5f, 1.f, 1.f));
+            material.PBR.Fill(glm::vec4(1.f, .72f, 0.f, 0.f));
+
             material.Height.Fill(0);
             SetMap1(material.Height, mats[i].bump_texname);
 
@@ -394,6 +397,17 @@ namespace VCX::Engine {
                 material.MetaSpec.Fill(metaSpecFactor);
                 SetMap4(material.MetaSpec, materialNode["SpecularMap"]);
                 SetMap4(material.MetaSpec, materialNode["MetallicMap"]);
+
+                material.Normal.Fill(glm::vec4(.5f, .5f, 1.f, 1.f));
+                SetMap4(material.Normal, materialNode["NormalMap"]);
+                SetMap4(material.Normal, materialNode["Normal"]);
+
+                // ORM follows the glTF convention. The fallback is fully
+                // occluded-free, non-metallic and moderately rough.
+                material.PBR.Fill(glm::vec4(1.f, .72f, 0.f, 0.f));
+                SetMap4(material.PBR, materialNode["ORMMap"]);
+                SetMap4(material.PBR, materialNode["PBRMap"]);
+                SetMap4(material.PBR, materialNode["OcclusionRoughnessMetallicMap"]);
 
                 material.Height.Fill(0);
                 SetMap1(material.Height, materialNode["HeightMap"]);
