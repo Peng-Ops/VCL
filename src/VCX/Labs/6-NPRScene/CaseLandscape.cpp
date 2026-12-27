@@ -221,7 +221,7 @@ namespace VCX::Labs::NPRScene {
             auto const matrix = mirrored ? mirrorVP : vp;
             auto eye = camera.Eye;
             if (mirrored) eye.y = 2*level-eye.y;
-            _skyProgram.GetUniforms().SetByName("u_Clouds", int(styled && _clouds));
+            _skyProgram.GetUniforms().SetByName("u_Clouds", int(_clouds || !styled));
             glDisable(GL_BLEND);
             glDisable(GL_CULL_FACE);
             glDisable(GL_DEPTH_TEST);
@@ -238,6 +238,7 @@ namespace VCX::Labs::NPRScene {
             uniforms.SetByName("u_Scene", _scene);
             uniforms.SetByName("u_Toon", toon ? _toonMix : 0.f);
             uniforms.SetByName("u_HybridPBR", int(manga));
+            uniforms.SetByName("u_Realistic", int(!styled));
             uniforms.SetByName("u_NPRMix", manga ? 1.f : 0.f);
             uniforms.SetByName("u_PBRSpecular", manga ? _mangaSpecular : .65f);
             uniforms.SetByName("u_Monet", int(monet));

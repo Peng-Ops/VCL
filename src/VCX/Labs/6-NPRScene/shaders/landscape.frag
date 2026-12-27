@@ -18,6 +18,7 @@ uniform bool u_Water;
 uniform bool u_Monet;
 uniform float u_Toon;
 uniform bool u_HybridPBR;
+uniform bool u_Realistic;
 uniform float u_NPRMix, u_PBRSpecular;
 uniform bool u_Shadows;
 flat in float v_Motion;
@@ -47,6 +48,13 @@ float smithSchlick(float nDotV, float roughness) {
 }
 vec3 fresnelSchlick(float vDotH, vec3 f0) {
     return f0+(1.-f0)*pow(1.-clamp(vDotH,0.,1.),5.);
+}
+
+vec3 aces(vec3 x) {
+    const mat3 A=mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777);
+    const mat3 B=mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
+    x=A*x; x=max(x,vec3(0)); x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);
+    return clamp(B*x,vec3(0),vec3(1));
 }
 
 float shadow(vec3 N) {
@@ -123,6 +131,10 @@ void main() {
     }
     vec3 V=normalize(u_Eye-v_Position);
     vec3 base=pow(albedo.rgb,vec3(2.2));
+    if(u_Realistic) {
+        float luma=dot(base,vec3(.2126,.7152,.0722));
+        base=mix(base,vec3(luma),.10);
+    }
     if(u_Scene==2 && v_TexCoord.x>2.5) {
         float bands=sin(v_Position.y*3.+sin(v_Position.z*.78));
         vec3 chalk=vec3(.91,.85,.69)*(.92+.045*bands);
@@ -131,7 +143,28 @@ void main() {
     float visibility=shadow(N);
     float diffuse=max(dot(N,u_Sun),0);
     vec3 ambient=mix(vec3(.24,.25,.16),vec3(.45,.57,.69),N.y*.5+.5);
-    vec3 color=base*(ambient+vec3(1.12,1.03,.85)*diffuse*visibility);
+    vec4 ormSample=texture(u_PBRMap,v_TexCoord);
+    vec3 orm=ormSample.rgb;
+    float ao=ormSample.a>.5?clamp(orm.r,0.,1.):1.;
+    float roughness=ormSample.a>.5?clamp(orm.g,.08,1.):.72;
+    float metallic=ormSample.a>.5?clamp(orm.b,0.,1.):0.;
+    vec3 color=base*(ambient*ao+vec3(1.12,1.03,.85)*diffuse*visibility);
+    if(u_Realistic) {
+        float nDotL=max(dot(N,u_Sun),0.);
+        float nDotV=max(dot(N,V),.025);
+        vec3 H=normalize(V+u_Sun);
+        float nDotH=max(dot(N,H),0.);
+        float vDotH=max(dot(V,H),0.);
+        vec3 F0=mix(vec3(.04),base,metallic);
+        vec3 F=fresnelSchlick(vDotH,F0);
+        float D=ggxDistribution(nDotH,roughness);
+        float G=smithSchlick(nDotV,roughness)*smithSchlick(nDotL,roughness);
+        vec3 spec=D*G*F/max(4.*nDotV*max(nDotL,.001),1e-4);
+        vec3 direct=vec3(1.72,1.52,1.25)*mix(.72,1.,visibility);
+        vec3 diffusePBR=base*(1.-metallic)*(1.-F)*direct*nDotL;
+        vec3 ambientPBR=base*(1.-metallic)*ambient*ao*2.15;
+        color=ambientPBR+diffusePBR+spec*direct;
+    }
     if (u_Water) {
         vec2 p=v_Position.xz;
         vec2 wave=vec2(sin(p.x*1.7+p.y*.65+u_Time*.9),cos(p.y*1.2-p.x*.4-u_Time*1.1));
@@ -244,5 +277,6 @@ void main() {
         color=mix(color,image,fresnel*smoothstep(0.,.025,border));
     }
     f_Normal=vec4(N*.5+.5,u_Water ? 1. : v_Motion);
-    f_Color=vec4(pow(max(color,vec3(0)),vec3(1/2.2)),(u_Monet && u_Water) ? 0. : 1.);
+    color=u_Realistic?aces(color):pow(max(color,vec3(0)),vec3(1/2.2));
+    f_Color=vec4(color,(u_Monet && u_Water) ? 0. : 1.);
 }

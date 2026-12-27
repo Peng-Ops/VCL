@@ -64,6 +64,7 @@ void main() {
     if(u_Scene==1) color=mix(vec3(1,.88,.89),vec3(.37,.7,.94),pow(h,.6));
     float sun=max(dot(ray,u_Sun),0);
     color+=vec3(1,.76,.39)*pow(sun,80)*.22;
+    color+=vec3(1,.84,.55)*pow(sun,1800)*2.5;
     color=mix(color,vec3(1,.96,.79),smoothstep(.9992,.9997,sun));
     if(ray.y>.015) {
         vec2 p=ray.xz/(ray.y+.14)*1.6+vec2(u_Time*.004,0);
