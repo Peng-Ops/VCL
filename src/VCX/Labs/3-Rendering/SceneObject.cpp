@@ -24,7 +24,7 @@ namespace VCX::Labs::Rendering {
                 .WrapU     = Engine::GL::WrapMode::Repeat,
                 .WrapV     = Engine::GL::WrapMode::Repeat,
                 .MinFilter = Engine::GL::FilterMode::Trilinear,
-                .MagFilter = Engine::GL::FilterMode::Trilinear },
+                .MagFilter = Engine::GL::FilterMode::Linear },
             texUnit);
     }
 

@@ -14,6 +14,7 @@
 namespace VCX::Labs::Common {
     struct UIOptions {
         float SideWindowWidth { 300 };
+        float ExplorerHeightFraction { .5f };
     };
 
     class UI {

@@ -1,0 +1,85 @@
+newmtl bridge_rail
+Kd 0.53 0.36 0.2
+
+newmtl bridge_wood
+Kd 0.39 0.25 0.14
+
+newmtl fantasy_town_kit_7b8965015e
+Kd 1.0 1.0 1.0
+map_Kd textures/fantasy-town-kit_colormap.png
+
+newmtl foundation_stone
+Kd 0.46 0.47 0.39
+
+newmtl meadow_0
+Kd 0.42 0.58 0.24
+
+newmtl meadow_1
+Kd 0.46 0.61 0.27
+
+newmtl meadow_2
+Kd 0.48 0.62 0.29
+
+newmtl meadow_3
+Kd 0.44 0.59 0.25
+
+newmtl meadow_4
+Kd 0.5 0.63 0.3
+
+newmtl meadow_5
+Kd 0.45 0.6 0.26
+
+newmtl mill_plaster
+Kd 0.86 0.8 0.62
+
+newmtl mill_roof
+Kd 0.35 0.25 0.2
+
+newmtl nature_kit_0eeb6e3d1c
+Kd 0.9607843 0.8431373 0.7333333
+
+newmtl nature_kit_1487b99908
+Kd 0.43 0.29 0.17
+
+newmtl nature_kit_43104b8899
+Kd 0.8784314 0.2901961 0.3137255
+
+newmtl nature_kit_7fd3b85f9b
+Kd 0.6235294 0.5372549 1.0
+
+newmtl nature_kit_9c418f72ba
+Kd 0.48 0.49 0.43
+
+newmtl nature_kit_a19329ec8f
+Kd 1.0 1.0 1.0
+
+newmtl nature_kit_a297bd3bfe
+Kd 0.23 0.39 0.22
+
+newmtl nature_kit_a7978579ca
+Kd 0.39 0.55 0.21
+
+newmtl nature_kit_acfb3129b9
+Kd 0.35 0.23 0.15
+
+newmtl nature_kit_b414d5cf98
+Kd 0.32 0.49 0.2
+
+newmtl nature_kit_dc61625986
+Kd 0.9960784 0.6941177 0.2784314
+
+newmtl ridge_0
+Kd 0.43 0.55 0.46
+
+newmtl ridge_1
+Kd 0.44 0.57 0.52
+
+newmtl ridge_2
+Kd 0.53 0.64 0.6
+
+newmtl riverbank_sand
+Kd 0.67 0.64 0.45
+
+newmtl warm_earth
+Kd 0.63 0.5 0.32
+

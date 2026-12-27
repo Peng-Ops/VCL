@@ -1,0 +1,15 @@
+Reflection: Empirical
+AmbientIntensity: [0.35, 0.4, 0.45]
+Cameras:
+  - Eye: [65, 34, 76]
+    Target: [-9, 3, -14]
+    Up: [0, 1, 0]
+    Fovy: 53
+    ZNear: 0.15
+    ZFar: 650
+Lights:
+  - Type: Directional
+    Direction: [-0.6, 1, 0.45]
+    Intensity: [1.12, 1.03, 0.85]
+ComplexModels:
+  - Mesh: landscape.obj

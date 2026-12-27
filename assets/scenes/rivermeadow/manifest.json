@@ -1,0 +1,67 @@
+{
+  "seed": 20261211,
+  "source_models": [
+    "source/fantasy-town-kit/cart.obj",
+    "source/fantasy-town-kit/chimney.obj",
+    "source/fantasy-town-kit/fence.obj",
+    "source/fantasy-town-kit/roof-gable.obj",
+    "source/fantasy-town-kit/stall-bench.obj",
+    "source/fantasy-town-kit/wall-door.obj",
+    "source/fantasy-town-kit/wall-window-shutters.obj",
+    "source/fantasy-town-kit/wall.obj",
+    "source/fantasy-town-kit/windmill.obj",
+    "source/nature-kit/crops_wheatStageB.obj",
+    "source/nature-kit/flower_purpleA.obj",
+    "source/nature-kit/flower_redA.obj",
+    "source/nature-kit/flower_yellowA.obj",
+    "source/nature-kit/grass.obj",
+    "source/nature-kit/grass_large.obj",
+    "source/nature-kit/rock_largeA.obj",
+    "source/nature-kit/rock_largeB.obj",
+    "source/nature-kit/rock_largeC.obj",
+    "source/nature-kit/tree_default.obj",
+    "source/nature-kit/tree_detailed.obj",
+    "source/nature-kit/tree_oak.obj",
+    "source/nature-kit/tree_pineRoundA.obj"
+  ],
+  "instances": {
+    "fantasy-town-kit/cart": 3,
+    "fantasy-town-kit/chimney": 9,
+    "fantasy-town-kit/fence": 4,
+    "fantasy-town-kit/roof-gable": 18,
+    "fantasy-town-kit/stall-bench": 3,
+    "fantasy-town-kit/wall": 35,
+    "fantasy-town-kit/wall-door": 9,
+    "fantasy-town-kit/wall-window-shutters": 56,
+    "fantasy-town-kit/windmill": 1,
+    "nature-kit/crops_wheatStageB": 80,
+    "nature-kit/flower_purpleA": 206,
+    "nature-kit/flower_redA": 197,
+    "nature-kit/flower_yellowA": 219,
+    "nature-kit/grass": 208,
+    "nature-kit/grass_large": 194,
+    "nature-kit/rock_largeA": 36,
+    "nature-kit/rock_largeB": 35,
+    "nature-kit/rock_largeC": 35,
+    "nature-kit/tree_default": 39,
+    "nature-kit/tree_detailed": 29,
+    "nature-kit/tree_oak": 21,
+    "nature-kit/tree_pineRoundA": 31
+  },
+  "land_triangles": 259475,
+  "water_triangles": 4284,
+  "bounds": {
+    "x": [
+      -260.98723142066143,
+      276.3244438194546
+    ],
+    "y": [
+      -1.5999999999999999,
+      37.894911499546154
+    ],
+    "z": [
+      -278.9896986428678,
+      153
+    ]
+  }
+}
