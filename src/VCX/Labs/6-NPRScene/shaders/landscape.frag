@@ -149,6 +149,12 @@ void main() {
     float ao=ormSample.a>.5?clamp(orm.r,0.,1.):1.;
     float roughness=ormSample.a>.5?clamp(orm.g,.08,1.):.72;
     float metallic=ormSample.a>.5?clamp(orm.b,0.,1.):0.;
+    if(u_Realistic && u_Detail==0) {
+        vec2 microUV=v_Position.xz*.42+vec2(u_Scene*13.7,4.1);
+        float micro=waveNoise(microUV)*.62+waveNoise(microUV*3.7+8.2)*.28+waveNoise(microUV*11.0)*.10;
+        base*=mix(.88,1.12,micro);
+        roughness=clamp(roughness+(.5-micro)*.16,.25,.96);
+    }
     vec3 color=base*(ambient*ao+vec3(1.12,1.03,.85)*diffuse*visibility);
     if(u_Realistic) {
         float nDotL=max(dot(N,u_Sun),0.);
