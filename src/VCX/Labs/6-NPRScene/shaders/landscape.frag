@@ -58,6 +58,28 @@ vec3 aces(vec3 x) {
     return clamp(B*x,vec3(0),vec3(1));
 }
 
+float proceduralTerrainHeight(vec2 xz) {
+    float x=xz.x, z=xz.y;
+    float hill=sin(.12*x+.06*z)+.6*cos(.17*z);
+    float edge=max(0.,length(xz)-46.);
+    float rim=min(edge,20.)*(.14+.042*sin(.16*x)+.05*cos(.19*z));
+    if(u_Scene==0) return hill*.65+rim;
+    if(u_Scene==1) return 1.+clamp((4.-z)*.23,0.,4.)+max(0.,abs(x)-6.)*.29+rim
+        -2.5*smoothstep(5.,8.,10.-abs(z-10.));
+    if(u_Scene==2) return 12.+hill*.7-19.*smoothstep(5.,10.,x+3.*sin(z*.21)+.012*z*z);
+    if(u_Scene==3) return 1.+hill*.35+rim+max(0.,-z-18.)*.25
+        -2.8*(1.-smoothstep(3.,6.,abs(z-11.)));
+    float bank=-2.+smoothstep(3.,26.,abs(x+3.*sin(z*.13)))*(16.+hill*2.)+rim;
+    return mix(min(bank,12.24),bank,smoothstep(2.,5.,abs(z)));
+}
+
+vec3 proceduralTerrainNormal(vec3 p) {
+    float e=.18;
+    float hx=proceduralTerrainHeight(p.xz+vec2(e,0.))-proceduralTerrainHeight(p.xz-vec2(e,0.));
+    float hz=proceduralTerrainHeight(p.xz+vec2(0,e))-proceduralTerrainHeight(p.xz-vec2(0,e));
+    return normalize(vec3(-hx/(2.*e),1.,-hz/(2.*e)));
+}
+
 float shadow(vec3 N) {
     if (!u_Shadows) return 1;
     vec3 p=v_Shadow.xyz/v_Shadow.w*.5+.5;
@@ -130,6 +152,8 @@ void main() {
         vec3 m=texture(u_NormalMap,v_TexCoord).rgb*2.-1.;
         N=normalize(N*max(.2,m.z)+.72*k*(T*m.x+B*m.y));
     }
+    if(u_Realistic && u_Detail==0 && u_Scene<5)
+        N=normalize(mix(N,proceduralTerrainNormal(v_Position),.82));
     vec3 V=normalize(u_Eye-v_Position);
     vec3 base=pow(albedo.rgb,vec3(2.2));
     if(u_Realistic) {
