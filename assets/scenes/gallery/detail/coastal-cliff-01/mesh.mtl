@@ -1,0 +1,5 @@
+newmtl mat_0
+Kd 1 1 1
+Ka 0 0 0
+map_Kd color.jpg
+bump normal.jpg

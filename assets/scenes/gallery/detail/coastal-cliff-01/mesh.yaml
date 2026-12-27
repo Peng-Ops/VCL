@@ -1,0 +1,8 @@
+Materials:
+  - Name: mat_0
+    AlbedoMap: color.jpg
+    NormalMap: normal.jpg
+    ORMMap: orm.jpg
+Models:
+  - Mesh: mesh.obj
+    Material: mat_0

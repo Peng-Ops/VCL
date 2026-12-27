@@ -137,6 +137,8 @@ struct World : Brush {
                 throw std::runtime_error("Missing textured gallery mesh: "+name);
             auto & mat=asset.Materials.at(asset.Models[0].MaterialIndex);
             mat.Normal=Engine::LoadImageRGBA(dir+"normal.jpg");
+            if (std::filesystem::exists(dir+"orm.jpg"))
+                mat.PBR=Engine::LoadImageRGBA(dir+"orm.jpg");
             if(mat.Albedo.GetSizeX()<2 || mat.Normal.GetSizeX()<2)
                 throw std::runtime_error("Missing textures: "+name);
             mat.Blend=Engine::BlendMode::Opaque;
@@ -330,7 +332,12 @@ struct World : Brush {
         for(int i=-5;i<=5;i++) {
             float z=4.5f*i;
             float x=6.9f-3*sinf(z*.21f)-.012f*z*z;
-            detail("granite-cliff-rock",{x,4.3f,z},{9.7f,8.8f,8.2f},i*1.73f);
+            // The hero cliff uses a scanned Poly Haven asset with color,
+            // tangent normal and ORM maps. Reusing it at different scales
+            // keeps the coast coherent while the NPR passes remain visible.
+            // The scan is authored as a long coastal shelf. Compress its
+            // horizontal span while retaining the photographed vertical relief.
+            detail("coastal-cliff-01",{x,4.3f,z},{.12f,.8f,.12f},i*1.73f);
         }
         for(int i=0;i<56;i++) {
             float z=randf(-30,30);
