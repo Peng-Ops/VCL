@@ -283,9 +283,16 @@ void main() {
     }
     vec3 haze=vec3(.64,.76,.78);
     if(u_Scene==3) {
-        color*=vec3(.115,.19,.41);
-        if(u_Detail==0) color+=v_TexCoord.y*vec3(1,.53,.11);
-        haze=vec3(.06,.11,.26);
+        if(u_Realistic) {
+            vec3 moonDir=normalize(vec3(-.18,.58,-.42));
+            color*=vec3(.48,.62,.95);
+            color+=base*max(dot(N,moonDir),0.)*vec3(.16,.21,.38);
+            haze=vec3(.08,.14,.30);
+        } else {
+            color*=vec3(.115,.19,.41);
+            if(u_Detail==0) color+=v_TexCoord.y*vec3(1,.53,.11);
+            haze=vec3(.06,.11,.26);
+        }
     } else if(u_Scene==0 || u_Scene==4) {
         color*=vec3(1.17,.94,.77);
         haze=vec3(.96,.66,.44);
