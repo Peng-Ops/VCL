@@ -46,7 +46,7 @@ namespace VCX::Labs::NPRScene {
         float _previousTime = 0;
         int _ping = 0;
         bool _valid = false;
-        bool _reflection = false, _soft = false, _clouds = false, _temporal = true;
+        bool _reflection = true, _soft = false, _clouds = true, _temporal = true;
         float _ao = .38f, _bloom = .18f, _impasto = .75f;
         Style _style = Style::VanGogh;
         float _dabSize = 1.f;
@@ -64,6 +64,7 @@ namespace VCX::Labs::NPRScene {
         float _time = 0;
         float _speed = 15;
         float _fog = .0035f;
+        float _exposure = 1.f;
         bool _animate = true;
         bool _shadows = true;
         bool _shadowDirty = true;

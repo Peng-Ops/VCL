@@ -9,6 +9,7 @@ uniform float u_Paint;
 uniform float u_Toon;
 uniform int u_Scene;
 uniform bool u_Clouds;
+uniform float u_Exposure;
 layout(location=1) out vec4 f_Normal;
 float hash(vec2 p) {
     vec3 p3=fract(vec3(p.xyx)*.1031);
@@ -136,5 +137,5 @@ void main() {
         color=mix(color,oil,u_Paint*(1.-smoothstep(.90,1.,h)));
     }
     if(u_Clouds) color=marchClouds(color,ray);
-    f_Color=vec4(color,1);
+    f_Color=vec4(color*u_Exposure,1);
 }

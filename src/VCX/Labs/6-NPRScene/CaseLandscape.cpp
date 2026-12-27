@@ -140,7 +140,7 @@ namespace VCX::Labs::NPRScene {
             if (ImGui::SliderFloat("Brush size", &_brushSize, .5f, 2.f, "%.2f")) _valid = false;
             if (ImGui::SliderFloat("Paint mix", &_strength, 0.f, 1.f, "%.2f")) _valid = false;
         }
-        if (_style != Style::Original && ImGui::CollapsingHeader("Lighting and motion")) {
+        if (ImGui::CollapsingHeader("Lighting and motion", ImGuiTreeNodeFlags_DefaultOpen)) {
             if (ImGui::Checkbox("Water reflections", &_reflection)) _valid = false;
             if (ImGui::Checkbox("Soft shadows", &_soft)) _valid = false;
             if (ImGui::Checkbox("Volume clouds", &_clouds)) _valid = false;
@@ -148,6 +148,7 @@ namespace VCX::Labs::NPRScene {
             if (ImGui::SliderFloat("SSAO", &_ao, 0, 1)) _valid = false;
             if (ImGui::SliderFloat("Bloom", &_bloom, 0, 1)) _valid = false;
             if (_style == Style::VanGogh && ImGui::SliderFloat("Impasto", &_impasto, 0, 1)) _valid = false;
+            if (_style == Style::Original && ImGui::SliderFloat("Exposure", &_exposure, .65f, 1.5f, "%.2f")) _valid = false;
         }
         ImGui::Spacing();
         ImGui::TextDisabled("CAMERA LOCATIONS");
@@ -215,7 +216,7 @@ namespace VCX::Labs::NPRScene {
         glm::mat4 const vp = projection * camera.GetViewMatrix();
         // Rivermeadow has a raised river mesh. The generated scenes use y=0.
         float const level = _scene == 5 ? .1f : 0.f;
-        bool const reflect = styled && _reflection && !_water.OpaqueModels.empty() && camera.Eye.y > level;
+        bool const reflect = _reflection && !_water.OpaqueModels.empty() && camera.Eye.y > level;
         auto const mirrorVP = vp * glm::scale(glm::translate(glm::mat4(1), glm::vec3(0,2*level,0)), glm::vec3(1,-1,1));
         auto drawScene = [&](bool mirrored) {
             auto const matrix = mirrored ? mirrorVP : vp;
@@ -229,6 +230,7 @@ namespace VCX::Labs::NPRScene {
             _skyProgram.GetUniforms().SetByName("u_Eye", eye);
             _skyProgram.GetUniforms().SetByName("u_Sun", _sun);
             _skyProgram.GetUniforms().SetByName("u_Time", _time);
+            _skyProgram.GetUniforms().SetByName("u_Exposure", _exposure);
             _skyProgram.GetUniforms().SetByName("u_Scene", _scene);
             _skyProgram.GetUniforms().SetByName("u_Paint", paint ? _strength : 0.f);
             _skyProgram.GetUniforms().SetByName("u_Toon", toon ? _toonMix : 0.f);
@@ -252,6 +254,7 @@ namespace VCX::Labs::NPRScene {
             uniforms.SetByName("u_Sun", _sun);
             uniforms.SetByName("u_Time", _time);
             uniforms.SetByName("u_Fog", _fog);
+            uniforms.SetByName("u_Exposure", _exposure);
             uniforms.SetByName("u_Shadows", int(_shadows));
             uniforms.SetByName("u_Water", 0);
             for (auto const & model : _land.OpaqueModels) {

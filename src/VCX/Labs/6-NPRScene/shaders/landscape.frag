@@ -10,6 +10,7 @@ uniform vec3 u_Eye;
 uniform vec3 u_Sun;
 uniform float u_Time;
 uniform float u_Fog;
+uniform float u_Exposure;
 uniform int u_Scene;
 uniform int u_Detail;
 uniform sampler2D u_NormalMap;
@@ -277,6 +278,6 @@ void main() {
         color=mix(color,image,fresnel*smoothstep(0.,.025,border));
     }
     f_Normal=vec4(N*.5+.5,u_Water ? 1. : v_Motion);
-    color=u_Realistic?aces(color):pow(max(color,vec3(0)),vec3(1/2.2));
+    color=u_Realistic?aces(color*u_Exposure):pow(max(color,vec3(0)),vec3(1/2.2));
     f_Color=vec4(color,(u_Monet && u_Water) ? 0. : 1.);
 }
